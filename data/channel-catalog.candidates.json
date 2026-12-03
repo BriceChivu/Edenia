@@ -159,6 +159,33 @@
       "searchText": "chinese with mini chinesewithmini intermediate"
     },
     {
+      "catalogId": "community-UCupvZG-5ko_eiXAupbDfxWw",
+      "channelId": "UCupvZG-5ko_eiXAupbDfxWw",
+      "handle": "@cnn",
+      "name": "CNN",
+      "thumbnailUrl": "https://yt3.ggpht.com/wSqAf5WdxsGsl7ZMtlyfz3qKULo_URoFjmKky0gLThm_Jtu2wsVHMu-XzGZPAb-z8zeMBYUUMYA=s800-c-k-c0x00ffffff-no-rj",
+      "languages": [],
+      "levels": [
+        "beginner"
+      ],
+      "style": "",
+      "description": "",
+      "aliases": [],
+      "available": true,
+      "privacyStatus": "public",
+      "publishedAt": "2005-10-02T16:06:36Z",
+      "metadataRefreshedAt": "2026-12-03T01:06:07.228Z",
+      "addCount": 1,
+      "distinctUserCount": 1,
+      "firstSeenAt": "2026-12-02T07:32:36.099Z",
+      "lastSeenAt": "2026-12-02T07:32:36.099Z",
+      "sources": [
+        "youtube_search"
+      ],
+      "reviewReasons": [],
+      "searchText": "cnn cnn beginner"
+    },
+    {
       "catalogId": "community-UCV_NeDtvRXufw1TuJrRteAQ",
       "channelId": "UCV_NeDtvRXufw1TuJrRteAQ",
       "handle": "@celadelle",
@@ -1095,5 +1122,5 @@
       "searchText": "雷堤娜 tyna krysjensen86 advanced"
     }
   ],
-  "generatedAt": "2026-12-01T19:56:09.695Z"
+  "generatedAt": "2026-12-03T01:06:07.228Z"
 }
