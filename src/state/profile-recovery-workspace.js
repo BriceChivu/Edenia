@@ -12,7 +12,7 @@ const MAX_PROTECTED_WORKSPACES = 4
 export function createProfileRecoveryWorkspace({
   storageKey, accessKey, keys, discardableCacheKeys = [], testRunId = null, getPrimary, getSecondary = () => null,
   capture = () => ({}), onActivate = () => {}, onTierChange = () => {}, onStorageFailure = () => {}, onDurableSave = () => {},
-  indexedDb, journal: suppliedJournal, eventTarget, onExternalChange = () => {}, onConflict = () => {}, onConflictCleared = () => {}
+  indexedDb, journal: suppliedJournal, coalesceJournalSerialization = false, eventTarget, onExternalChange = () => {}, onConflict = () => {}, onConflictCleared = () => {}
 }) {
   const workspaceKey = `${storageKey}_recovery_workspace_v1`
   const scopedKeys = new Set([storageKey, ...keys])
@@ -22,6 +22,7 @@ export function createProfileRecoveryWorkspace({
   let active = false
   let epoch = 0
   let persistedRaw = null
+  let serializedRecord = null
   let journalRaw = null
   let journalObservation = 0
   let journalActive = false
@@ -272,15 +273,22 @@ export function createProfileRecoveryWorkspace({
   eventTarget?.addEventListener('storage', event => {
     if (event.key === workspaceKey) refreshFromDisk()
   })
+  function serializeRecord() {
+    if (!coalesceJournalSerialization) return JSON.stringify(record)
+    if (serializedRecord?.record !== record || serializedRecord.sequence !== record.sequence) {
+      serializedRecord = { record, sequence: record.sequence, raw: JSON.stringify(record) }
+    }
+    return serializedRecord.raw
+  }
   function keepInMemory() {
-    if (journal && record) queueJournal(JSON.stringify(record))
+    if (journal && record) queueJournal()
     if (tier !== 'memory') { tier = 'memory'; onTierChange(tier) }
     notifyPendingConflict()
     return false
   }
   function persist() {
     record.sequence = (record.sequence || 0) + 1
-    const raw = JSON.stringify(record)
+    const raw = !coalesceJournalSerialization || !journalActive ? serializeRecord() : null
     let failure = null
     if (!journalActive) for (const [name, getter] of [['local', getPrimary], ['session', getSecondary]]) {
       try {
@@ -407,7 +415,8 @@ export function createProfileRecoveryWorkspace({
       } catch { /* Cleanup must never change a durable save's acknowledgement. */ }
     }
   }
-  function queueJournal(raw) {
+  function queueJournal() {
+    const queuedRaw = coalesceJournalSerialization ? null : serializeRecord()
     const candidates = [...consumedCandidates]
     const fallbacks = captureWebStorageCopies()
     const queuedRecord = record
@@ -424,6 +433,9 @@ export function createProfileRecoveryWorkspace({
     journalPending = journalPending.catch(() => false).then(async () => {
       try {
         if (!stillCurrent()) return false
+        // Metadata writes can supersede each other while a native transaction
+        // settles. Materialize the full archive only after the scope fence.
+        const raw = queuedRaw ?? serializeRecord()
         const result = await journal.save(raw, journalRaw, { consumedIds: candidates, canPersist: stillCurrent })
         if (result.cancelled) {
           if (record && snapshot) { protectWorkspace(snapshot); persist() }
@@ -441,7 +453,7 @@ export function createProfileRecoveryWorkspace({
           // Acknowledgement belongs to this snapshot, never to newer in-memory
           // edits queued while the transaction was still running.
           if (record === queuedRecord) persistedRaw = raw
-          if (record && JSON.stringify(record) === raw) {
+          if (record && (coalesceJournalSerialization ? stillCurrent() : serializeRecord() === raw)) {
             if (tier !== 'indexed-db') { tier = 'indexed-db'; onTierChange(tier) }
             notifyDurableSave()
           }
@@ -556,7 +568,7 @@ export function createProfileRecoveryWorkspace({
     if (!journalActive && tier !== 'memory' && !(journal && tier === 'session')) return true
     if (!journal) return false
     // Include facade metadata writes made after a repository save was queued.
-    if (record) queueJournal(JSON.stringify(record))
+    if (record) queueJournal()
     return whenSettled()
   }
   async function whenSettled() {
@@ -565,7 +577,7 @@ export function createProfileRecoveryWorkspace({
       await pending
       if (pending !== journalPending) continue
       return !journalFailure && Boolean(record)
-        && journalRaw === JSON.stringify(record)
+        && journalRaw === serializeRecord()
     }
     return false
   }
@@ -832,7 +844,7 @@ export function createProfileRecoveryWorkspace({
       }
       // Never attach another incident's durable copy to a delayed failure.
       if ((record?.incidentId ?? null) !== (incidentId ?? null)) return { outcome: 'failure', recovery: 'none' }
-      const raw = record && typeof record.values[storageKey] === 'string' ? JSON.stringify(record) : null
+      const raw = record && typeof record.values[storageKey] === 'string' ? serializeRecord() : null
       const durable = raw !== null && (tier === 'indexed-db' ? !journalFailure && journalRaw === raw
         : tier === 'local' && persistedRaw === raw && safeRead(getPrimary, workspaceKey) === raw)
       return { outcome: durable ? 'fallback-saved' : 'failure', recovery: tier }
