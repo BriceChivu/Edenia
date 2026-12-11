@@ -452,3 +452,51 @@ test('one owner filling history cannot evict another owners unreconciled progres
   assert.ok(second.length <= 4)
   assert.equal(JSON.parse(saved.values.profile).watch, 19)
 })
+
+test('a large recovery head is serialized once for a burst of metadata changes', async t => {
+  const f = fixture()
+  const profile = JSON.stringify({ watch: 8, history: 'a'.repeat(1_536_000) })
+  const access = JSON.stringify({ ownerId: 'fixture-owner', profileId: 'fixture-profile', generation: 1 })
+  const backup = '[' + Array.from({ length: 8 }, () => profile).join(',') + ']'
+  const protectedWorkspaces = Array.from({ length: 4 }, (_, index) => ({
+    sequence: index,
+    values: { profile: JSON.stringify({ watch: index, history: 'a'.repeat(1_536_000) }), access },
+    originalAccess: access
+  }))
+  f.disk.raw = JSON.stringify({
+    version: 1, status: 'active', sequence: 5, incidentId: 'fixture-iphone-recovery',
+    values: { profile, access, backup }, originalValues: { profile, access, backup: null },
+    originalAccess: access, originalProfile: profile, baseline: profile, protectedWorkspaces,
+    promotion: { profile, values: { profile, access, backup: null } },
+    pendingConflicts: [{ id: 'fixture-conflict', currentRaw: profile,
+      desiredRaw: protectedWorkspaces[3].values.profile, accessRaw: access }]
+  })
+  assert.ok(f.disk.raw.length > 30_000_000)
+  let conflict
+  const options = { ...f.options, keys: [...f.options.keys, 'backup'],
+    coalesceJournalSerialization: true, onConflict: value => { conflict = value } }
+  const workspace = createProfileRecoveryWorkspace(options)
+  await workspace.initialize()
+
+  const stringify = JSON.stringify
+  let headSerializations = 0
+  t.mock.method(JSON, 'stringify', (...args) => {
+    if (args[0]?.values?.backup === backup) headSerializations++
+    return Reflect.apply(stringify, JSON, args)
+  })
+  workspace.activate()
+  for (let index = 0; index < 8; index++) workspace.storage.setItem('sync', `revision-${index}`)
+  assert.equal(await workspace.flush(), true)
+  assert.equal(workspace.getDiagnosticState('fixture-iphone-recovery').outcome, 'fallback-saved')
+  assert.equal(headSerializations, 1, 'only the durable successor should materialize the entire recovery head')
+
+  const reopened = createProfileRecoveryWorkspace(options)
+  await reopened.initialize()
+  reopened.activate()
+  assert.equal(await reopened.flush(), true)
+  assert.equal(reopened.storage.getItem('sync'), 'revision-7')
+  assert.equal(reopened.storage.getItem('backup'), backup)
+  assert.equal(reopened.repository.snapshot().watch, 8)
+  assert.equal(conflict?.id, 'fixture-conflict')
+  assert.equal(JSON.parse(f.disk.raw).protectedWorkspaces.length, 4)
+})
