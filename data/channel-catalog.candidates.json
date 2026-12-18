@@ -43,7 +43,7 @@
       "available": true,
       "privacyStatus": "public",
       "publishedAt": "2017-01-01T12:04:26Z",
-      "metadataRefreshedAt": "2026-11-17T11:11:54.492Z",
+      "metadataRefreshedAt": "2026-12-18T08:50:24.607Z",
       "addCount": 2,
       "distinctUserCount": 2,
       "firstSeenAt": "2026-11-17T06:35:50.448Z",
@@ -227,7 +227,7 @@
       "available": true,
       "privacyStatus": "public",
       "publishedAt": "2007-10-03T18:07:10Z",
-      "metadataRefreshedAt": "2026-11-17T11:11:54.492Z",
+      "metadataRefreshedAt": "2026-12-18T08:50:24.607Z",
       "addCount": 1,
       "distinctUserCount": 1,
       "firstSeenAt": "2026-09-16T15:13:42.649Z",
@@ -645,7 +645,7 @@
       "available": true,
       "privacyStatus": "public",
       "publishedAt": "2017-01-08T04:14:05Z",
-      "metadataRefreshedAt": "2026-11-17T11:11:54.492Z",
+      "metadataRefreshedAt": "2026-12-18T08:50:24.607Z",
       "addCount": 1,
       "distinctUserCount": 1,
       "firstSeenAt": "2026-09-17T04:52:44.955Z",
@@ -1124,5 +1124,5 @@
       "searchText": "雷堤娜 tyna krysjensen86 advanced"
     }
   ],
-  "generatedAt": "2026-12-16T13:45:27.286Z"
+  "generatedAt": "2026-12-18T08:50:24.607Z"
 }
