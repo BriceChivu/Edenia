@@ -712,6 +712,7 @@ let queuedRecoveryReconciliation = null
 const storageRecoveryTestRunId = window.EDENIA_CONFIG?.storageRecoveryTestRunId
 const automaticStorageFeedback = createStorageRecoveryFeedback({ location: window.location, testRunId: storageRecoveryTestRunId })
 const profileRecoveryWorkspace = createProfileRecoveryWorkspace({
+  coalesceJournalSerialization: IS_AUTH_TRIAL,
   testRunId: storageRecoveryTestRunId,
   storageKey: STORAGE_KEY,
   accessKey: LEARNER_PROFILE_ACCESS_KEY,

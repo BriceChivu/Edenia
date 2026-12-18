@@ -63,6 +63,7 @@ async function fixture() {
   let resolutions = 0
   let activationNumber = 0
   const workspace = createProfileRecoveryWorkspace({
+    coalesceJournalSerialization: true,
     storageKey: 'profile', accessKey: 'access', keys: ['access', 'sync'], journal,
     getPrimary: () => storage, getSecondary: () => storage,
     capture: () => ({ profile: originals.get('profile') }),
